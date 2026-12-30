@@ -9,7 +9,7 @@ if [ "$(uname -s)" != Darwin ]; then
   exit 1
 fi
 
-export PATH="/opt/homebrew/opt/bison/bin:/opt/homebrew/opt/llvm/bin:/opt/homebrew/opt/rustup/bin:$HOME/.cargo/bin:$PATH"
+export PATH="$(brew --prefix bison)/bin:$(brew --prefix llvm)/bin:$(brew --prefix rustup)/bin:$HOME/.cargo/bin:$PATH"
 export HOMEBREW_NO_AUTO_UPDATE=1
 
 cd "$CORE_DIR"
