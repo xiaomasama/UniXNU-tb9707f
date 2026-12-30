@@ -52,14 +52,13 @@ jobs:
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
           export PATH="$(brew --prefix rustup)/bin:$HOME/.cargo/bin:$PATH"
-          if ! command -v rustup-init >/dev/null; then
-            echo "rustup-init not found in $(brew --prefix rustup)/bin" >&2
-            exit 1
-          fi
-          rustup-init -y --no-modify-path --profile minimal --default-toolchain 1.98.0 --component rust-src
-          export PATH="$HOME/.cargo/bin:$PATH"
+          export RUSTUP_HOME="$HOME/.rustup"
+          export CARGO_HOME="$HOME/.cargo"
+          rustup set profile minimal
+          rustup toolchain install 1.98.0 --component rust-src
           rustup default 1.98.0
           rustup target add aarch64-apple-ios --toolchain 1.98.0
+          export PATH="$HOME/.cargo/bin:$PATH"
 
           python3 -m venv UniXNU/.cache/mesa-venv
           UniXNU/.cache/mesa-venv/bin/pip install -q --upgrade pip meson mako pyyaml
