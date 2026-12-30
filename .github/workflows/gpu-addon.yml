@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: gpu-addon-${{ github.ref }}
+  group: gpu-addon-${{ github.run_id }}
   cancel-in-progress: false
 
 env:
