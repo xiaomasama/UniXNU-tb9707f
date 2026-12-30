@@ -1,0 +1,106 @@
+name: gpu-addon
+
+on:
+  workflow_dispatch:
+    inputs:
+      core_ref:
+        description: UniXNU core ref
+        required: true
+        default: d87c345bbbb7e47f686d7463ad8489bd9a0138e0
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gpu-addon-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  HOMEBREW_NO_AUTO_UPDATE: 1
+  HOMEBREW_NO_INSTALL_CLEANUP: 1
+  HOMEBREW_NO_ENV_HINTS: 1
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  gpu-addon:
+    runs-on: macos-26
+    timeout-minutes: 360
+    steps:
+      - name: Check out device repository
+        uses: actions/checkout@v4
+        with:
+          path: device
+          submodules: recursive
+
+      - name: Check out UniXNU core
+        uses: actions/checkout@v4
+        with:
+          repository: UniXNU/UniXNU
+          ref: ${{ inputs.core_ref }}
+          path: UniXNU
+          submodules: recursive
+
+      - name: Install host tools
+        run: |
+          brew install cmake ninja pkgconf bison glslang llvm rustup dtc mtools
+          echo "$(brew --prefix rustup)/bin" >> "$GITHUB_PATH"
+          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
+          echo "/opt/homebrew/opt/bison/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+          export PATH="$(brew --prefix rustup)/bin:$HOME/.cargo/bin:$PATH"
+          if ! command -v rustup-init >/dev/null; then
+            echo "rustup-init not found in $(brew --prefix rustup)/bin" >&2
+            exit 1
+          fi
+          rustup-init -y --no-modify-path --profile minimal --default-toolchain 1.98.0 --component rust-src
+          export PATH="$HOME/.cargo/bin:$PATH"
+          rustup default 1.98.0
+          rustup target add aarch64-apple-ios --toolchain 1.98.0
+
+          python3 -m venv UniXNU/.cache/mesa-venv
+          UniXNU/.cache/mesa-venv/bin/pip install -q --upgrade pip meson mako pyyaml
+
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          cargo +1.98.0 --version
+          glslangValidator --version | head -n 1
+          command -v llvm-as
+          command -v ninja
+
+      - name: Build GPU addon
+        env:
+          UNIXNU_CORE_DIR: ${{ github.workspace }}/UniXNU
+        run: |
+          set -o pipefail
+          ./device/scripts/build-gpu-addon-macos.sh 2>&1 | tee "$RUNNER_TEMP/gpu-addon-build.log"
+
+      - name: Upload GPU addon
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tb9707f-gpu-addon
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            UniXNU/build/tb9707f-gpu-addon.bin
+            UniXNU/build/tb9707f-gpu-addon.trust.json
+            UniXNU/build/adreno-metal-plugin/trust.json
+            ${{ runner.temp }}/gpu-addon-build.log
+
+      - name: Upload failure log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tb9707f-gpu-addon-log-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/gpu-addon-build.log
+            UniXNU/.cache/mesa-tu-ios-configure.log
+            UniXNU/.cache/mesa-tu-ios-build.log
+            UniXNU/build/adreno-metal-bridge/build-ios.log
+            UniXNU/build/adreno-metal-bridge/check-ios.log
