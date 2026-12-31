@@ -56,7 +56,7 @@ jobs:
           echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
-          export PATH="$(brew --prefix rustup)/bin:$HOME/.cargo/bin:$PATH"
+          export PATH="$(brew --prefix llvm)/bin:$(brew --prefix bison)/bin:$(brew --prefix rustup)/bin:$HOME/.cargo/bin:$PATH"
           export RUSTUP_HOME="$HOME/.rustup"
           export CARGO_HOME="$HOME/.cargo"
           rustup set profile minimal
