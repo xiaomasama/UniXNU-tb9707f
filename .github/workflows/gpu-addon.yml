@@ -82,7 +82,7 @@ jobs:
           UNIXNU_CORE_DIR: ${{ github.workspace }}/UniXNU
         run: |
           set -o pipefail
-          ./device/scripts/build-gpu-addon-macos.sh 2>&1 | tee "$RUNNER_TEMP/gpu-addon-build.log"
+          bash ./device/scripts/build-gpu-addon-macos.sh 2>&1 | tee "$RUNNER_TEMP/gpu-addon-build.log"
 
       - name: Upload GPU addon
         if: success()
