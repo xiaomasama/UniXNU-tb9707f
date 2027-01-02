@@ -68,6 +68,20 @@ print('metal2vulkan', head)
 PY
 
 echo "== building Turnip (iOS)"
+python3 - "$CORE_DIR" <<'PY'
+import sys
+from pathlib import Path
+
+core = Path(sys.argv[1])
+script = core / 'scripts/build-turnip-darwin.py'
+text = script.read_text()
+old = "''.join('%s = %r\\n' % (k, flags) for k in ('c_args', 'cpp_args', 'objc_args', 'c_link_args', 'cpp_link_args',\n                                                    'objc_link_args')))"
+new = "''.join('%s = %r\\n' % (k, flags if not k.endswith('link_args') else flags + ['-Wl,-fixup_chains']) for k in ('c_args', 'cpp_args', 'objc_args', 'c_link_args', 'cpp_link_args', 'objc_link_args')))"
+if old in text:
+    script.write_text(text.replace(old, new, 1))
+elif "-Wl,-fixup_chains" not in text:
+    raise SystemExit('Unable to enable chained fixups for the Turnip link')
+PY
 python3 scripts/build-turnip-darwin.py --target ios
 
 echo "== building native Metal bridge (iOS)"
