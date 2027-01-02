@@ -66,7 +66,7 @@ jobs:
           export PATH="$HOME/.cargo/bin:$PATH"
 
           python3 -m venv UniXNU/.cache/mesa-venv
-          UniXNU/.cache/mesa-venv/bin/pip install -q --upgrade pip meson mako pyyaml
+          UniXNU/.cache/mesa-venv/bin/pip install -q --upgrade pip meson mako pyyaml packaging
 
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
